@@ -317,6 +317,30 @@ function fsAddRow(){const a=document.activeElement;if(a&&a.dataset&&a.dataset.ed
 ['fullscreenchange','webkitfullscreenchange'].forEach(ev=>document.addEventListener(ev,()=>{if(FS&&!(document.fullscreenElement||document.webkitFullscreenElement))exitFS(true)}));
 addEventListener('keydown',e=>{if(FS&&e.key==='Escape'&&!(e.target&&e.target.dataset&&e.target.dataset.ed)&&!document.fullscreenElement&&!document.webkitFullscreenElement)exitFS()});
 (function(){const _st=window.showTab;if(typeof _st==='function')window.showTab=function(t){if(FS&&t!=='form')exitFS();return _st.apply(this,arguments)}})();
+
+/* ---- ফুল স্ক্রিনে ছুটির ধরনের ড্রপডাউন (পছন্দমতো নিজে লেখাও যাবে) ---- */
+(function(){let m=null,cur=null;
+const isLT=el=>el&&el.dataset&&el.dataset.ed&&/\|lt$/.test(el.dataset.ed);
+function hide(){if(m){m.remove();m=null}cur=null}
+function place(){if(!m||!cur)return;const r=cur.getBoundingClientRect(),mw=m.offsetWidth,mh=m.offsetHeight;let x=r.left+r.width/2-mw/2,y=r.bottom+4;x=Math.max(6,Math.min(innerWidth-mw-6,x));if(y+mh>innerHeight-6)y=Math.max(6,r.top-mh-4);m.style.left=x+'px';m.style.top=y+'px'}
+function build(q){if(!m)return;const qq=(q||'').replace(/^\s*\(|\)\s*$/g,'').trim().toLowerCase();
+ const opts=[...LT].filter(o=>!qq||o.toLowerCase().includes(qq)||qq==='—'||o.toLowerCase()===qq);
+ let h='<div style="padding:4px 10px;font-size:11px;color:#6b7280">তালিকা থেকে বেছে নিন বা নিজে লিখে Enter চাপুন</div>';
+ h+=opts.map(o=>'<div class="ltm" data-v="'+esc(o)+'">'+esc(o)+'</div>').join('');
+ h+='<div class="ltm" data-v="" style="color:#b91c1c;border-top:1px solid #e5e7eb">— খালি (ধরন মুছুন)</div>';
+ m.innerHTML=h;place()}
+function show(el){hide();cur=el;m=document.createElement('div');m.id='ltMenu';m.className='noprint';
+ m.style.cssText='position:fixed;z-index:99999;background:#fff;border:1px solid #166534;border-radius:8px;box-shadow:0 6px 20px rgba(0,0,0,.25);min-width:230px;max-width:340px;font:14px/1.3 inherit;padding:4px 0;max-height:60vh;overflow:auto';
+ m.addEventListener('mousedown',e=>{e.preventDefault()});
+ m.addEventListener('click',e=>{const t=e.target.closest('.ltm');if(!t||!cur)return;const el=cur,v=t.dataset.v;el.textContent=v===''?'—':v;hide();el.blur()});
+ document.body.appendChild(m);build('');}
+document.addEventListener('focusin',e=>{if(typeof FS!=='undefined'&&FS&&isLT(e.target))setTimeout(()=>{if(document.activeElement===e.target)show(e.target)},0);else if(m&&e.target!==cur)hide()});
+document.addEventListener('focusout',e=>{if(isLT(e.target))setTimeout(()=>{if(!cur||document.activeElement!==cur)hide()},0)});
+document.addEventListener('input',e=>{if(m&&e.target===cur)build(cur.textContent)});
+document.addEventListener('keydown',e=>{if(m&&e.key==='Escape')hide()},true);
+document.addEventListener('scroll',()=>{if(m)place()},true);addEventListener('resize',()=>{if(m)place()});
+const st=document.createElement('style');st.textContent='#ltMenu .ltm{padding:7px 12px;cursor:pointer;white-space:normal}#ltMenu .ltm:hover{background:#dcfce7}';document.head.appendChild(st);
+})();
 /* ---- প্রিভিউ থেকে সরাসরি এডিট ---- */
 function toggleEdit(){EDIT=!EDIT;const b=document.getElementById('edBtn');b.classList.toggle('on',EDIT);b.textContent=EDIT?'✅ Edit বন্ধ করুন':'✏️ Edit';render();if(EDIT)toast('✏️ Edit মোড চালু — হলুদ ঘরে ক্লিক করে বদলান (Enter/Tab চাপলে সেভ হবে, Esc বাতিল); বাকি হিসাব অটো হবে।',7000)}
 (function(){const pg=document.getElementById('page');let busy=false;
@@ -339,7 +363,7 @@ pg.addEventListener('focusout',e=>{const el=e.target;if(!el.dataset||!el.dataset
  let v;
  if(DK.includes(k)){v=pDate(txt);if(v===null){toast('⚠ তারিখ সঠিক নয় — এভাবে লিখুন: ০১/০২/২০২৫',5000);busy=true;render();busy=false;return}}
  else if(NK.includes(k)&&ref==='o'){v=a2(txt).replace(/\D/g,'').slice(0,4)}
- else if(k==='lt'){let t=txt.replace(/^\s*\(|\)\s*$/g,'').trim();if(t==='—'||t==='')v='';else{const f=LT.find(o=>o.toLowerCase()===t.toLowerCase());if(!f){toast('⚠ ছুটির ধরন সঠিক নয় — হতে পারে: '+LT.join(', '),7000);busy=true;render();busy=false;return}v=f}}
+ else if(k==='lt'){let t=txt.replace(/^\s*\(|\)\s*$/g,'').trim();if(t==='—'||t==='')v='';else{const f=LT.find(o=>o.toLowerCase()===t.toLowerCase());v=f||t.slice(0,60)}}
  else v=txt.replace(/\s+/g,' ').trim();
  const all=[...pg.querySelectorAll('[data-ed]')],ni=e.relatedTarget&&e.relatedTarget.dataset&&e.relatedTarget.dataset.ed?all.indexOf(e.relatedTarget):-1;
  busy=true;try{if(tgt[k]!==v){tgt[k]=v;save();fillInfo();fillOpen();rowsUI()}render();
@@ -384,7 +408,7 @@ function rowsUI(){
 document.getElementById('tn').textContent=S.showNote?'কার্য দিবসের নিচের লেখা লুকান':'কার্য দিবসের নিচের লেখা দেখান';
 const dc=(r,i,k)=>`<td><input type="text" ${DP} data-i="${i}" data-k="${k}" value="${fmt(r[k])}"></td>`;
 const nc=(r,i)=>`<td><select data-i="${i}" data-k="nt" style="${SS}"><option value="">— কিছু নেই —</option>${NP.map(o=>`<option ${r.nt===o?'selected':''}>${o}</option>`).join('')}<option value="__c" ${r.nt==='__c'?'selected':''}>অন্য কিছু লিখুন…</option></select>${r.nt==='__c'?`<input type="text" data-i="${i}" data-k="nc" placeholder="নিজের লেখা" value="${esc(r.nc)}" style="margin-top:3px">`:''}</td>`;
-const lc=(r,i)=>`<td><select data-i="${i}" data-k="lt" style="${SS}"><option value="">— নির্বাচন করুন —</option>${LT.map(o=>`<option value="${esc(o)}" ${r.lt===o?'selected':''}>${esc(o)}</option>`).join('')}</select></td>`;
+const lc=(r,i)=>`<td><select data-i="${i}" data-k="lt" style="${SS}"><option value="">— নির্বাচন করুন —</option>${LT.map(o=>`<option value="${esc(o)}" ${r.lt===o?'selected':''}>${esc(o)}</option>`).join('')}${r.lt&&!LT.includes(r.lt)?`<option value="${esc(r.lt)}" selected>${esc(r.lt)}</option>`:''}</select></td>`;
 (()=>{const h=document.getElementById('ehid');if(h)h.style.display='none'})();
 document.getElementById('et').innerHTML='<tr><th>#</th><th>'+RF[0][1]+'</th><th>'+RF[1][1]+'</th>'+(S.showNote?'<th>কার্য দিবসের নিচের লেখা</th>':'')+'<th>'+RF[2][1]+'</th><th>'+RF[3][1]+'</th><th>ছুটির ধরন</th><th></th></tr>'+S.rows.map((r,i)=>`<tr><td>${bn(i+1)}</td>${dc(r,i,'f')}${dc(r,i,'t')}${S.showNote?nc(r,i):''}${dc(r,i,'ls')}${dc(r,i,'le')}${lc(r,i)}<td><button onclick="delRow(${i})">✕</button></td></tr>`).slice(EA?0:Math.max(0,S.rows.length-EPER)).join('');etNote()}
 document.getElementById('et').addEventListener('change',e=>{const d=e.target.dataset;if(d.k!=='nt'&&d.k!=='lt')return;S.rows[d.i][d.k]=e.target.value;save();render();if(d.k==='nt')rowsUI()});
