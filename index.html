@@ -1,4 +1,5 @@
 <!DOCTYPE html>
+<!-- নিয়ম: এই ফাইলে যেকোনো ছোট-বড় পরিবর্তন করলে BUILD_AT-এর তারিখ-সময় (Asia/Dhaka, +06:00) সবসময় বর্তমান সময়ে আপডেট করতে হবে। ফাইল হিসেবে খুললে ব্রাউজার নিজেও ফাইলের শেষ-পরিবর্তনের সময় (document.lastModified) ধরে নেয়। -->
 <html lang="bn"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>অর্জিত ছুটির হিসাব বিবরণী জেনারেটর</title>
@@ -100,6 +101,8 @@ button.p{background:var(--ac);color:var(--onac,#fff);border-color:var(--ac)}
 @media screen and (min-width:1281px){#lpin{position:sticky;top:var(--hh,0px);z-index:50;background:var(--bg);display:flow-root}}
 #etsc{overflow-y:auto;overflow-x:auto}
 #etsc .et th{position:sticky;top:0;background:var(--card);z-index:2}
+#etsc .et th:not(:first-child):not(:last-child){background:color-mix(in srgb,var(--ac) 18%,var(--card));color:var(--fg);font-weight:700;text-align:center;padding:6px 4px;box-shadow:inset 0 0 0 1px var(--ac),inset 0 -3px 0 var(--ac);text-shadow:0 0 0 currentColor}
+#rl th{background:color-mix(in srgb,var(--ac) 18%,var(--card));color:var(--fg);font-weight:700;padding:8px 6px;box-shadow:inset 0 0 0 1px var(--ac),inset 0 -3px 0 var(--ac)}
 /* ---- Preview inline edit ---- */
 @media screen{#page.editing [data-ed]{background:#fff6c2;outline:1px dashed #d9a400;cursor:text;min-width:14px;display:table-cell}
 #page.editing b[data-ed],#page.editing span[data-ed]{display:inline-block;min-width:36px}
@@ -296,6 +299,39 @@ function etFit(){const sc=document.getElementById('etsc'),t=document.getElementB
 const trs=[...t.querySelectorAll('tr')];if(!trs.length)return;const hd=trs[0].offsetHeight,rows=trs.slice(1),rh=rows.length?rows.reduce((a,r)=>a+r.offsetHeight,0)/rows.length:42;
 sc.style.maxHeight=Math.ceil(hd+5*rh+2)+'px';
 if(_etPrev===-1){sc.scrollTop=sc.scrollHeight;_etPrev=sc.scrollTop}}
+/* ---- সারির তালিকা: স্ক্রলের সময় স্বাভাবিক গতিতে চলবে, থামলে পূর্ণ সারিতে বসে যাবে ---- */
+(function(){const sc=document.getElementById('etsc');if(!sc)return;
+const geo=()=>{const t=document.getElementById('et');if(!t)return null;const trs=[...t.querySelectorAll('tr')];if(trs.length<2)return null;const hd=trs[0].offsetHeight,b=sc.getBoundingClientRect().top,st=sc.scrollTop;
+ const tops=trs.slice(1).map(r=>Math.round(r.getBoundingClientRect().top-b+st-hd));const max=Math.max(0,sc.scrollHeight-sc.clientHeight);return {tops,max}};
+const near=(g,y)=>{let bi=0,bd=1e9;g.tops.forEach((v,i)=>{const d=Math.abs(Math.min(v,g.max)-y);if(d<bd){bd=d;bi=i}});return bi};
+let tm=null;
+sc.addEventListener('scroll',()=>{clearTimeout(tm);tm=setTimeout(()=>{const g=geo();if(!g||g.max<=2)return;const t=Math.min(g.tops[near(g,sc.scrollTop)],g.max);if(Math.abs(t-sc.scrollTop)>1)sc.scrollTo({top:t,behavior:'smooth'})},140)},{passive:true});
+})();
+/* ---- রেকর্ড তালিকা: স্ক্রলের সময় স্বাভাবিক গতিতে চলবে, থামলে পূর্ণ সারিতে বসে যাবে (উপরে-নিচে কোনো সারির অংশ থাকবে না) ---- */
+(function(){const rl=document.getElementById('rl');if(!rl)return;
+let C=null,dirty=true,tm=null,raf=0;
+const mask=document.createElement('div');mask.className='noprint';mask.style.cssText='position:fixed;z-index:30;display:none;pointer-events:none;background:var(--card)';document.body.appendChild(mask);
+const live=()=>rl.offsetParent!==null;
+const build=()=>{const trs=[...rl.querySelectorAll('tr')];if(trs.length<3){C=null;return null}const th=trs[0].querySelector('th');if(!th){C=null;return null}
+ const st=parseFloat(getComputedStyle(th).top)||0,hd=trs[0].getBoundingClientRect().height,y=scrollY;
+ const rows=trs.slice(1).map(r=>{const b=r.getBoundingClientRect();return {t:b.top+y,b:b.bottom+y}});
+ C={st,hd,rows,tg:rows.map(r=>Math.round(r.t-st-hd)),max:Math.max(0,document.documentElement.scrollHeight-innerHeight)};dirty=false;return C};
+const get=()=>(dirty||!C)?build():C;
+const near=(c,y)=>{let lo=0,hi=c.tg.length-1;while(lo<hi){const mid=(lo+hi)>>1;if(Math.min(c.tg[mid],c.max)<y)lo=mid+1;else hi=mid}
+ let bi=lo,bd=Math.abs(Math.min(c.tg[lo],c.max)-y);if(lo>0){const d=Math.abs(Math.min(c.tg[lo-1],c.max)-y);if(d<bd){bi=lo-1}}return bi};
+function upMask(){raf=0;if(!live()){mask.style.display='none';return}const c=get();if(!c){mask.style.display='none';return}const y=scrollY;
+ if(y<c.tg[0]-1||y>=c.max-1){mask.style.display='none';return}
+ let mb=-1;for(let i=near(c,y);i<c.rows.length;i++){const b=c.rows[i].b-y;if(b<=innerHeight+0.5)mb=b;else break}
+ const h=innerHeight-mb;if(mb<0||h<2){mask.style.display='none';return}
+ const box=rl.closest('.rbody')||rl.parentElement,r=box.getBoundingClientRect();
+ const q=mask.style;q.left=r.left+'px';q.width=r.width+'px';q.top=mb+'px';q.height=h+'px';q.display='block'}
+const sched=()=>{if(!raf)raf=requestAnimationFrame(upMask)};
+addEventListener('scroll',()=>{if(!live())return;sched();clearTimeout(tm);tm=setTimeout(()=>{const c=get();if(!c)return;const y=scrollY;if(y<c.tg[0]-40)return;
+ const t=Math.min(c.tg[near(c,y)],c.max),tt=y<c.tg[0]-1?c.tg[0]:t;if(Math.abs(tt-y)>1)scrollTo({top:tt,behavior:'smooth'});else sched()},140)},{passive:true});
+addEventListener('resize',()=>{dirty=true;sched()});
+try{new MutationObserver(()=>{dirty=true;sched()}).observe(rl,{childList:true})}catch(e){}
+})();
+addEventListener('focus',()=>{try{updLbl()}catch(e){}});document.addEventListener('visibilitychange',()=>{if(!document.hidden)try{updLbl()}catch(e){}});
 addEventListener('load',()=>{_etPrev=-1;etFit()});try{document.fonts.ready.then(()=>{_etPrev=-1;etFit()})}catch(e){}
 
 /* ---- Full Screen + Edit মোড ---- */
@@ -437,7 +473,7 @@ ABUSY=true;
 try{
 if(!S.rid){S.rid='r'+Date.now().toString(36)+Math.random().toString(36).slice(2,6);try{localStorage.setItem('lf1',JSON.stringify(S))}catch(e){}}
 const d=norm(S);d.rid=S.rid;
-await upRec(d,{pdf:null});
+await upRec(d,{pdf:null});try{updLbl()}catch(e){}
 stat();const e=document.getElementById('stat'),t=new Date();e.textContent+=' (অটো-সেভ: '+bn(String(t.getHours()).padStart(2,'0')+':'+String(t.getMinutes()).padStart(2,'0')+':'+String(t.getSeconds()).padStart(2,'0'))+')';
 if(document.getElementById('recTab').style.display==='block')recUI()
 }catch(e){console.error('autosave',e)}finally{ABUSY=false}}
@@ -446,7 +482,7 @@ addEventListener('pagehide',()=>{if(AT){clearTimeout(AT);autoSave()}});
 
 /* ===== সেভ / রেকর্ড / PDF / Excel ইমপোর্ট ===== */
 const DB=new Promise((res,rej)=>{const q=indexedDB.open('lfdb',1);q.onupgradeneeded=()=>{const d=q.result;d.createObjectStore('records',{keyPath:'id'});d.createObjectStore('files',{keyPath:'id'});d.createObjectStore('kv')};q.onsuccess=()=>res(q.result);q.onerror=()=>rej(q.error)});
-const tx=async(st,mode,fn)=>{const d=await DB;return new Promise((res,rej)=>{const t=d.transaction(st,mode),r=fn(t.objectStore(st));t.oncomplete=()=>{res(r&&r.result);if(mode==='readwrite'&&st==='records'){try{localStorage.setItem('lastUpd',new Date().toISOString())}catch(e){}recCount()}};t.onerror=()=>rej(t.error)})};
+const tx=async(st,mode,fn)=>{const d=await DB;return new Promise((res,rej)=>{const t=d.transaction(st,mode),r=fn(t.objectStore(st));t.oncomplete=()=>{res(r&&r.result);if(mode==='readwrite'&&st==='records'){try{localStorage.setItem('lastUpd',new Date().toISOString())}catch(e){}try{updLbl()}catch(e){}recCount()}};t.onerror=()=>rej(t.error)})};
 const idbGet=(s,k)=>tx(s,'readonly',o=>o.get(k)),idbAll=s=>tx(s,'readonly',o=>o.getAll()),idbDel=(s,k)=>tx(s,'readwrite',o=>o.delete(k)),idbPut=(s,v,k)=>tx(s,'readwrite',o=>k===undefined?o.put(v):o.put(v,k));
 let tt;function toast(m,ms=4500){const t=document.getElementById('toast');t.textContent=m;t.style.display='block';clearTimeout(tt);tt=setTimeout(()=>t.style.display='none',ms)}
 const tick=()=>new Promise(r=>setTimeout(r,0));
@@ -464,7 +500,10 @@ async function withData(d,fn){const bak=S,pv=PV;S=norm(d);PV='def';try{render();
 
 function showTab(t){document.getElementById('app').style.display=t==='form'?'':'none';document.getElementById('recTab').style.display=t==='rec'?'block':'none';document.getElementById('statTab').style.display=t==='stat'?'block':'none';['form','rec','stat'].forEach((k,i)=>document.getElementById('tb'+(i+1)).className=t===k?'on':'');try{sessionStorage.setItem('tab',t)}catch(e){}if(t==='form'){fit();etFit()}else if(t==='rec')recUI();else statUI()}
 function fmtUpd(iso){const t=new Date(iso);if(isNaN(t))return '';const p=n=>String(n).padStart(2,'0');let h=t.getHours();const ap=h>=12?'PM':'AM';h=h%12||12;return p(t.getDate())+'-'+p(t.getMonth()+1)+'-'+t.getFullYear()+', Time : '+p(h)+':'+p(t.getMinutes())+':'+p(t.getSeconds())+' '+ap}
-async function updLbl(rs){try{let iso='';try{iso=localStorage.getItem('lastUpd')||''}catch(e){}if(!iso){iso=(rs||[]).map(r=>r.upd||'').sort().pop()||''}const e=document.getElementById('lastUpd');if(e)e.textContent=iso?'সর্বশেষ আপডেট : '+fmtUpd(iso):'';e.style.display=iso?'block':'none'}catch(e){}}
+/* অ্যাপ ফাইল সর্বশেষ আপডেটের সময় (প্রতিবার নতুন ভার্সন তৈরির সময় এটি বদলানো হয়) */
+const BUILD_AT='2026-11-29T14:46:10+06:00';
+const APP_AT=(()=>{let t=Date.parse(BUILD_AT)||0;try{if(location.protocol==='file:'){const m=Date.parse(document.lastModified)||0;if(m>t)t=m}}catch(e){}return new Date(t).toISOString()})();
+async function updLbl(rs){try{let iso='';try{iso=localStorage.getItem('lastUpd')||''}catch(e){}const ri=(rs||[]).map(r=>r.upd||'').reduce((m,x)=>(Date.parse(x)||0)>(Date.parse(m)||0)?x:m,'');const best=[iso,ri,APP_AT].filter(Boolean).reduce((m,x)=>(Date.parse(x)||0)>(Date.parse(m)||0)?x:m,'');iso=best;const e=document.getElementById('lastUpd');if(e)e.textContent=iso?'সর্বশেষ আপডেট : '+fmtUpd(iso):'';e.style.display=iso?'block':'none'}catch(e){}}
 async function recCount(){try{const rl=await idbAll('records'),n=rl.length;updLbl(rl);const e=document.getElementById('rc');if(e)e.textContent='('+bn(n)+')'}catch(e){}}
 async function statUI(){const rs=await idbAll('records'),nz=x=>String(x||'').replace(/\s+/g,' ').trim()||'(উল্লেখ নেই)';
 const D={},P={},X={};rs.forEach(r=>{const d=nz(r.dep),p=nz(r.des);D[d]=(D[d]||0)+1;P[p]=(P[p]||0)+1;(X[d]=X[d]||{})[p]=(X[d][p]||0)+1});
@@ -537,7 +576,7 @@ clearTimeout(AT);AHOLD=0;
 if(!S.rid)S.rid='r'+Date.now().toString(36)+Math.random().toString(36).slice(2,6);
 const d=norm(S);d.rid=S.rid;
 try{localStorage.setItem('lf1',JSON.stringify(S))}catch(e){}
-await upRec(d,{pdf:null});
+await upRec(d,{pdf:null});try{updLbl()}catch(e){}
 stat();toast('✔ রেকর্ডে সর্বশেষ তথ্য সেভ হয়েছে: '+(I.name||''),4000);
 if(document.getElementById('recTab').style.display==='block')recUI();
 }catch(e){console.error(e);toast('সেভ ব্যর্থ: '+(e.message||e),8000)}finally{busy=false}}
