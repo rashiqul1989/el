@@ -197,7 +197,7 @@ const LT=['EL','R&R','বেনা বেতনে ছুটি','ML','EL শু
 const ND=['ML','বেনা বেতনে ছুটি','EL শুধু মূল বেতন প্রাপ্যতার ভিত্তিতে'];
 let S=sample();
 try{const x=localStorage.getItem('lf1');if(x)S=JSON.parse(x)}catch(e){}
-S.showNote=!!S.showNote;
+S.showNote=false;
 if(S.rnd===undefined)S.rnd=true;
 S.open=Object.assign({f:'',t:'',g:'',s:'',h:'',ls:'',le:'',lt:''},S.open);
 const snap=()=>JSON.stringify(S,(k,v)=>k==='logo'?undefined:v);
@@ -217,7 +217,7 @@ if(e.code==='KeyZ'||k==='z'){if(e.shiftKey?redo():undo())e.preventDefault()}else
 
 const RD=x=>S.rnd?Math.round(x):Math.floor(x);
 function step(r,p){const o=r.ov||{},V=(k,v)=>o[k]!==undefined?o[k]:v;
-const days=V('days',dd(r.f,r.t)),e=V('e',RD(days/11)),h=V('h',RD(days/12)),cG=V('cG',p.G),cS=V('cS',p.S),tot=cG+e,eG=V('eG',Math.min(120,tot)),eS=V('eS',cS+tot-eG),td=dd(r.ls,r.le),nd=ND.includes(r.lt),tG=V('tG',nd?td:Math.min(td,eG)),tS=V('tS',nd?0:Math.min(td-tG,eS)),rG=V('rG',eG-(nd?0:tG)),rS=V('rS',eS-(nd?0:tS)),cH=V('cH',p.H),eH=V('eH',cH+h),th=V('th',dd(r.hs,r.he)),rH=V('rH',eH-th),ovf=!nd&&td>eG,nG=ovf?Math.min(120,rS):rG,nS=ovf?rS-nG:rS;
+const days=V('days',dd(r.f,r.t)),e=V('e',RD(days/11)),h=V('h',RD(days/12)),cG=V('cG',p.G),cS=V('cS',p.S),tot=cG+e,eG=V('eG',Math.min(120,tot)),eS=V('eS',cS+tot-eG),td=dd(r.ls,r.le),nd=ND.includes(r.lt),tGc=V('tG',nd?td:Math.max(0,Math.min(td,eG))),tS=V('tS',nd?0:Math.max(0,Math.min(td-tGc,eS))),ex=nd?0:Math.max(0,td-tGc-tS),tG=(nd||o.tG!==undefined)?tGc:tGc+ex,rG=V('rG',eG-(nd?0:tG)),rS=V('rS',eS-(nd?0:tS)),cH=V('cH',p.H),eH=V('eH',cH+h),th=V('th',dd(r.hs,r.he)),rH=V('rH',eH-th),ovf=!nd&&td>eG&&eG>=0&&ex===0,nG=ovf?Math.min(120,rS):rG,nS=ovf?rS-nG:rS;
 return {days,e,cG,cS,eG,eS,td,tG,tS,rG,rS,h,cH,eH,th,rH,nG,nS}}
 const hasOpen=()=>{const O=S.open;return !!(O.f||O.t||O.g||O.s||O.h||O.ls||O.le||O.lt)};
 function calc(){const O=S.open;let p={G:+(O.g||0),S:+(O.s||0),H:+(O.h||0)},oc=null;
@@ -228,13 +228,13 @@ const PER=12;let VA=false,PV=null,PARTS=false,EDIT=false;
 function pageHtml(from,to,label){
 const I=S.info,O=S.open,C=calc(),ho=hasOpen()?1:0;let b='',cnt=0;
 const EM=EDIT&&PV!=='def'&&!PARTS,ea=(ref,k)=>EM?` data-ed="${ref}|${k}" contenteditable="true" spellcheck="false"`:'';
-const XD=ref=>EM?`<td class="xdel noprint" contenteditable="false"><button type="button" title="এই সারি মুছুন" onmousedown="event.preventDefault()" onclick="delRow(${ref})">✕</button></td>`:'';
+const XD=ref=>EM?`<td class="xdel noprint" contenteditable="false"><button type="button" tabindex="-1" title="এই সারি মুছুন" onmousedown="event.preventDefault()" onclick="delRow(${ref})">✕</button></td>`:'';
 const RH=(r,c,ref)=>{const ovr=k=>!!(r.ov&&r.ov[k]!==undefined),T0=c.td>0,Tg=T0||ovr('tG'),Ts=T0||ovr('tS'),Hh=c.th>0||ovr('th');
 const at=k=>{if(ref==='o'&&(k==='cG'||k==='cS'||k==='cH'))return ea('o',{cG:'g',cS:'s',cH:'h'}[k]);return ea(ref,'#'+k)+(EM&&ovr(k)?' data-ov="1" title="ম্যানুয়াল মান — অটো ফেরাতে ঘর খালি করে Enter চাপুন"':'')};
-return `<tr><td${ea(ref,'f')}>${fmt(r.f)}</td><td${ea(ref,'t')}>${fmt(r.t)}</td><td><span${at('days')}>${(r.f&&r.t)||ovr('days')?N(c.days):''}</span>${nt(r)?`<div class="nn">${esc(nt(r))}</div>`:''}</td><td${at('e')}>${N(c.e)}</td><td${at('cG')}>${N(c.cG)}</td><td${at('cS')}>${N(c.cS)}</td><td${at('eG')}>${N(c.eG)}</td><td${at('eS')}>${N(c.eS)}</td><td${ea(ref,'ls')}>${T0?fmt(r.ls):''}</td><td${ea(ref,'le')}>${T0?fmt(r.le):''}</td><td><span${at('tG')}>${Tg?N(c.tG):''}</span>${T0&&(r.lt||EM)?` <span class="nl"${ea(ref,'lt')}>(${esc(r.lt||'—')})</span>`:''}</td><td${at('tS')}>${Ts?N(c.tS):''}</td><td${at('rG')}>${N(c.rG)}</td><td${at('rS')}>${N(c.rS)}</td><td${at('h')}>${N(c.h)}</td><td${at('cH')}>${N(c.cH)}</td><td${at('eH')}>${N(c.eH)}</td><td${ea(ref,'hs')}>${c.th>0?fmt(r.hs):''}</td><td${ea(ref,'he')}>${c.th>0?fmt(r.he):''}</td><td${at('th')}>${Hh?N(c.th):''}</td><td${at('rH')}>${N(c.rH)}</td>${ref==='o'?'':XD(ref)}</tr>`};
-if(ho&&from<1){cnt++;if(O.f&&O.t)b+=RH(O,C.oc,'o');else{const nv=v=>v===''?'':N(+v);b+='<tr><td'+ea('o','f')+'>'+fmt(O.f)+'</td><td'+ea('o','t')+'>'+fmt(O.t)+'</td><td></td><td></td><td'+ea('o','g')+'>'+nv(O.g)+'</td><td'+ea('o','s')+'>'+nv(O.s)+'</td>'+'<td></td>'.repeat(9)+'<td'+ea('o','h')+'>'+nv(O.h)+'</td>'+'<td></td>'.repeat(5)+'</tr>'}}
+return `<tr><td${ea(ref,'f')}>${fmt(r.f)}</td><td${ea(ref,'t')}>${fmt(r.t)}</td><td><span${at('days')}>${(r.f&&r.t)||ovr('days')?N(c.days):''}</span>${nt(r)?`<div class="nn">${esc(nt(r))}</div>`:''}</td><td${at('e')}>${N(c.e)}</td><td${at('cG')}>${N(c.cG)}</td><td${at('cS')}>${N(c.cS)}</td><td${at('eG')}>${N(c.eG)}</td><td${at('eS')}>${N(c.eS)}</td><td${ea(ref,'ls')}>${fmt(r.ls)}</td><td${ea(ref,'le')}>${fmt(r.le)}</td><td><span${at('tG')}>${Tg?N(c.tG):''}</span>${T0&&(r.lt||EM)?` <span class="nl"${ea(ref,'lt')}>(${esc(r.lt||'—')})</span>`:''}</td><td${at('tS')}>${Ts?N(c.tS):''}</td><td${at('rG')}>${N(c.rG)}</td><td${at('rS')}>${N(c.rS)}</td><td${at('h')}>${N(c.h)}</td><td${at('cH')}>${N(c.cH)}</td><td${at('eH')}>${N(c.eH)}</td><td${ea(ref,'hs')}>${fmt(r.hs)}</td><td${ea(ref,'he')}>${fmt(r.he)}</td><td${at('th')}>${Hh?N(c.th):''}</td><td${at('rH')}>${N(c.rH)}</td>${ref==='o'?'':XD(ref)}</tr>`};
+if(ho&&from<1){cnt++;if(O.f&&O.t)b+=RH(O,C.oc,'o');else{const nv=v=>v===''?'':N(+v);b+='<tr><td'+ea('o','f')+'>'+fmt(O.f)+'</td><td'+ea('o','t')+'>'+fmt(O.t)+'</td><td></td><td></td><td'+ea('o','g')+'>'+nv(O.g)+'</td><td'+ea('o','s')+'>'+nv(O.s)+'</td>'+'<td></td>'.repeat(2)+'<td'+ea('o','ls')+'>'+fmt(O.ls)+'</td><td'+ea('o','le')+'>'+fmt(O.le)+'</td>'+'<td></td>'.repeat(5)+'<td'+ea('o','h')+'>'+nv(O.h)+'</td>'+'<td></td>'.repeat(5)+'</tr>'}}
 let NE=Math.max(from,ho);for(let e=Math.max(from,ho);e<to;e++){const i=e-ho,r=S.rows[i],c=C[i];cnt++;NE=e+1;
-if(!r||(!(r.f&&r.t)&&!(r.ls&&r.le)&&!(r.hs&&r.he))){if(EM&&r){const E=new Set([0,1,8,9,17,18]),K={0:'f',1:'t',8:'ls',9:'le',17:'hs',18:'he'};const any=r.f||r.t||r.ls||r.le||r.hs||r.he,CV={4:'cG',5:'cS',15:'cH'};let q='';for(let x=0;x<21;x++)q+='<td'+(E.has(x)?ea(i,K[x]):'')+'>'+(E.has(x)?fmt(r[K[x]]):(any&&c&&CV[x]?N(c[CV[x]]):''))+'</td>';b+='<tr>'+q+XD(i)+'</tr>'}else b+='<tr>'+'<td></td>'.repeat(21)+'</tr>';continue}
+if(!r||(!(r.f&&r.t)&&!(r.ls&&r.le)&&!(r.hs&&r.he))){if(EM&&r){const E=new Set([0,1,8,9,17,18]),K={0:'f',1:'t',8:'ls',9:'le',17:'hs',18:'he'};const any=r.f||r.t||r.ls||r.le||r.hs||r.he,CV={4:'cG',5:'cS',15:'cH'};let q='';for(let x=0;x<21;x++)q+='<td'+(E.has(x)?ea(i,K[x]):'')+'>'+(E.has(x)?fmt(r[K[x]]):(any&&c&&CV[x]?N(c[CV[x]]):''))+'</td>';b+='<tr>'+q+XD(i)+'</tr>'}else{let q='';const E2=new Set([0,1,8,9,17,18]),K2={0:'f',1:'t',8:'ls',9:'le',17:'hs',18:'he'};for(let x=0;x<21;x++)q+='<td>'+(r&&E2.has(x)?fmt(r[K2[x]]):'')+'</td>';b+='<tr>'+q+'</tr>'}continue}
 b+=RH(r,c,i)}
 for(let q0=NE-ho;cnt<10;cnt++,q0++){if(EM&&PV!=='def'){const E=new Set([0,1,8,9,17,18]),K={0:'f',1:'t',8:'ls',9:'le',17:'hs',18:'he'};let q='';for(let x=0;x<21;x++)q+='<td'+(E.has(x)?ea(q0,K[x]):'')+'></td>';b+='<tr>'+q+'</tr>'}else b+='<tr>'+'<td></td>'.repeat(21)+'</tr>'}
 let nums='';for(let i=1;i<=21;i++)nums+=`<td>(${bn(i)})</td>`;
@@ -383,7 +383,7 @@ document.addEventListener('scroll',()=>{if(m)place()},true);addEventListener('re
 const st=document.createElement('style');st.textContent='#ltMenu .ltm{padding:7px 12px;cursor:pointer;white-space:normal}#ltMenu .ltm:hover{background:#dcfce7}';document.head.appendChild(st);
 })();
 /* ---- প্রিভিউ থেকে সরাসরি এডিট ---- */
-function toggleEdit(){EDIT=!EDIT;const b=document.getElementById('edBtn');b.classList.toggle('on',EDIT);b.textContent=EDIT?'✅ Edit বন্ধ করুন':'✏️ Edit';render();if(EDIT)toast('✏️ Edit মোড চালু — হলুদ ঘরে ক্লিক করে বদলান (Enter/Tab চাপলে সেভ হবে, Esc বাতিল); বাকি হিসাব অটো হবে।',7000)}
+function toggleEdit(){EDIT=!EDIT;const b=document.getElementById('edBtn');b.classList.toggle('on',EDIT);b.textContent=EDIT?'✅ Edit বন্ধ করুন':'✏️ Edit';render();if(EDIT)toast('✏️ Edit মোড চালু — হলুদ ঘরে ক্লিক করে বদলান (Tab বা তীর কী ←↑→↓ চাপলে সেভ হয়ে পরের ঘরে যাবে, Esc বাতিল); বাকি হিসাব অটো হবে।',7000)}
 (function(){const pg=document.getElementById('page');let busy=false;
 const a2=t=>String(t).replace(/[০-৯]/g,c=>BD.indexOf(c));
 const DK=['f','t','ls','le','hs','he','jj','ju'],NK=['g','s','h'];
@@ -399,16 +399,49 @@ pg.addEventListener('focusout',e=>{const el=e.target;if(!el.dataset||!el.dataset
   if(t===''){if(tgt.ov&&tgt.ov[kk]!==undefined){delete tgt.ov[kk];if(!Object.keys(tgt.ov).length)delete tgt.ov;ch=true}}
   else if(/^-?\d+$/.test(t)){const n=parseInt(t,10),cc=ref==='o'?calc().oc:calc()[+ref];if(!(tgt.ov&&tgt.ov[kk]===n)&&!(cc&&cc[kk]===n&&!(tgt.ov&&tgt.ov[kk]!==undefined))){(tgt.ov=tgt.ov||{})[kk]=n;ch=true}}
   else{toast('⚠ এখানে শুধু সংখ্যা লিখুন (যেমন ১২০)। অটো মান ফেরাতে ঘর খালি রাখুন।',5000);busy=true;render();busy=false;return}
-  const all2=[...pg.querySelectorAll('[data-ed]')],ni2=e.relatedTarget&&e.relatedTarget.dataset&&e.relatedTarget.dataset.ed?all2.indexOf(e.relatedTarget):-1;
-  busy=true;try{if(ch){save();rowsUI()}render();if(ni2>=0){const n=pg.querySelectorAll('[data-ed]')[ni2];if(n)n.focus()}}finally{busy=false}return}
+  const ni2=(e.relatedTarget&&e.relatedTarget.dataset&&e.relatedTarget.dataset.ed)||'';
+  busy=true;try{if(ch){save();rowsUI()}render();if(ni2){const n=pg.querySelector('[data-ed="'+ni2+'"]');if(n)n.focus()}}finally{busy=false}return}
  let v;
  if(DK.includes(k)){v=pDate(txt);if(v===null){toast('⚠ তারিখ সঠিক নয় — এভাবে লিখুন: ০১/০২/২০২৫',5000);busy=true;render();busy=false;return}}
  else if(NK.includes(k)&&ref==='o'){v=a2(txt).replace(/\D/g,'').slice(0,4)}
  else if(k==='lt'){let t=txt.replace(/^\s*\(|\)\s*$/g,'').trim();if(t==='—'||t==='')v='';else{const f=LT.find(o=>o.toLowerCase()===t.toLowerCase());v=f||t.slice(0,60)}}
  else v=txt.replace(/\s+/g,' ').trim();
- const all=[...pg.querySelectorAll('[data-ed]')],ni=e.relatedTarget&&e.relatedTarget.dataset&&e.relatedTarget.dataset.ed?all.indexOf(e.relatedTarget):-1;
+ const ni=(e.relatedTarget&&e.relatedTarget.dataset&&e.relatedTarget.dataset.ed)||'';
  busy=true;try{if(tgt[k]!==v){tgt[k]=v;if(virt){while(S.rows.length<+ref)S.rows.push({f:'',t:'',ls:'',le:'',hs:'',he:''});S.rows[+ref]=tgt}save();fillInfo();fillOpen();rowsUI()}render();
-  if(ni>=0){const n=pg.querySelectorAll('[data-ed]')[ni];if(n)n.focus()}}finally{busy=false}});
+  if(ni){const n=pg.querySelector('[data-ed="'+ni+'"]');if(n)n.focus()}}finally{busy=false}});
+})();
+/* ---- এডিট/ফুল স্ক্রিন মোডে Tab ও তীর চিহ্ন (←↑→↓) কী দিয়ে এক ঘর থেকে অন্য ঘরে যাওয়া ----
+   কীবোর্ড দিয়ে ঘরে গেলে তীর কী সবসময় পাশের ঘরে নিয়ে যায় (এক্সেলের মতো)। ঘরের লেখার ভেতরে কার্সর সরাতে চাইলে
+   মাউসে ক্লিক / ডাবল-ক্লিক করুন বা F2 চাপুন — তখন ←→ কার্সর সরাবে (লেখার শুরু/শেষে পৌঁছালে পাশের ঘরে যাবে)। */
+(function(){const pg=document.getElementById('page');if(!pg)return;
+const keyOf=el=>String(el.dataset.ed||'').split('|')[1]||'';
+const nav=x=>keyOf(x)[0]!=='#';
+const list=()=>[...pg.querySelectorAll('[data-ed]')].filter(nav);
+function seq(el,dir){const L=list();if(dir>0)return L.find(x=>x!==el&&!el.contains(x)&&(el.compareDocumentPosition(x)&Node.DOCUMENT_POSITION_FOLLOWING))||null;
+ for(let i=L.length-1;i>=0;i--){const x=L[i];if(x!==el&&!x.contains(el)&&(el.compareDocumentPosition(x)&Node.DOCUMENT_POSITION_PRECEDING))return x}return null}
+function vert(el,dir){const td=el.closest('td'),tr=td&&td.parentElement;if(!tr)return null;const ci=td.cellIndex,k=keyOf(el);
+ let r=dir>0?tr.nextElementSibling:tr.previousElementSibling;
+ while(r){const cs=[...r.querySelectorAll('[data-ed]')].filter(nav);
+  if(cs.length){let best=cs.find(c=>keyOf(c)===k);
+   if(!best){let bd=1e9;cs.forEach(c=>{const t=c.closest('td'),d=t?Math.abs(t.cellIndex-ci):1e8;if(d<bd){bd=d;best=c}})}
+   return best}
+  r=dir>0?r.nextElementSibling:r.previousElementSibling}return null}
+const selAll=el=>{try{const r=document.createRange();r.selectNodeContents(el);const s=getSelection();s.removeAllRanges();s.addRange(r)}catch(x){}};
+pg.addEventListener('mousedown',e=>{const t=e.target.closest&&e.target.closest('[data-ed]');if(t&&nav(t))t.dataset.caret='1'});
+pg.addEventListener('dblclick',e=>{const t=e.target.closest&&e.target.closest('[data-ed]');if(t)t.dataset.caret='1'});
+pg.addEventListener('focusout',e=>{const t=e.target;if(t&&t.dataset&&t.dataset.caret)delete t.dataset.caret},true);
+pg.addEventListener('keydown',e=>{const el=e.target;if(!el.dataset||!el.dataset.ed||e.altKey||e.ctrlKey||e.metaKey||e.isComposing)return;
+ if(e.key==='Tab'){const n=seq(el,e.shiftKey?-1:1);if(n){e.preventDefault();n.focus()}return}
+ if(e.shiftKey)return;
+ if(e.key==='F2'){e.preventDefault();el.dataset.caret='1';try{const r=document.createRange();r.selectNodeContents(el);r.collapse(false);const s=getSelection();s.removeAllRanges();s.addRange(r)}catch(x){}return}
+ if(e.key==='ArrowDown'||e.key==='ArrowUp'){const n=vert(el,e.key==='ArrowDown'?1:-1);if(n){e.preventDefault();n.focus()}return}
+ if(e.key==='ArrowLeft'||e.key==='ArrowRight'){const right=e.key==='ArrowRight';let edge=true;
+  if(el.dataset.caret==='1'){const sel=getSelection();
+   if(sel&&sel.rangeCount){const rg=sel.getRangeAt(0),len=el.textContent.length;
+    if(rg.collapsed){const pre=document.createRange();pre.selectNodeContents(el);pre.setEnd(rg.endContainer,rg.endOffset);const pos=pre.toString().length;edge=right?pos>=len:pos<=0}
+    else edge=sel.toString()===el.textContent}}
+  if(edge){const n=seq(el,right?1:-1);if(n){e.preventDefault();n.focus()}}}
+});
 })();
 function clTog(h){const c=h.closest('.cl');c.classList.toggle('closed');try{fit()}catch(e){}}
 function pinR(){const p=document.getElementById('rpin');if(p)document.documentElement.style.setProperty('--rh',p.offsetHeight+'px')}
@@ -506,7 +539,7 @@ async function withData(d,fn){const bak=S,pv=PV;S=norm(d);PV='def';try{render();
 function showTab(t){document.getElementById('app').style.display=t==='form'?'':'none';document.getElementById('recTab').style.display=t==='rec'?'block':'none';document.getElementById('statTab').style.display=t==='stat'?'block':'none';['form','rec','stat'].forEach((k,i)=>document.getElementById('tb'+(i+1)).className=t===k?'on':'');try{sessionStorage.setItem('tab',t)}catch(e){}if(t==='form'){fit();etFit()}else if(t==='rec')recUI();else statUI()}
 function fmtUpd(iso){const t=new Date(iso);if(isNaN(t))return '';const p=n=>String(n).padStart(2,'0');let h=t.getHours();const ap=h>=12?'PM':'AM';h=h%12||12;return p(t.getDate())+'-'+p(t.getMonth()+1)+'-'+t.getFullYear()+', Time : '+p(h)+':'+p(t.getMinutes())+':'+p(t.getSeconds())+' '+ap}
 /* অ্যাপ ফাইল সর্বশেষ আপডেটের সময় (প্রতিবার নতুন ভার্সন তৈরির সময় এটি বদলানো হয়) */
-const BUILD_AT='2026-11-29T14:54:06+06:00';
+const BUILD_AT='2026-11-29T15:35:00+06:00';
 const APP_AT=(()=>{let t=Date.parse(BUILD_AT)||0;try{if(location.protocol==='file:'){const m=Date.parse(document.lastModified)||0;if(m>t)t=m}}catch(e){}return new Date(t).toISOString()})();
 async function updLbl(rs){try{let iso='';try{iso=localStorage.getItem('lastUpd')||''}catch(e){}const ri=(rs||[]).map(r=>r.upd||'').reduce((m,x)=>(Date.parse(x)||0)>(Date.parse(m)||0)?x:m,'');const best=[iso,ri,APP_AT].filter(Boolean).reduce((m,x)=>(Date.parse(x)||0)>(Date.parse(m)||0)?x:m,'');iso=best;const e=document.getElementById('lastUpd');if(e)e.textContent=iso?'সর্বশেষ আপডেট : '+fmtUpd(iso):'';e.style.display=iso?'block':'none'}catch(e){}}
 async function recCount(){try{const rl=await idbAll('records'),n=rl.length;updLbl(rl);const e=document.getElementById('rc');if(e)e.textContent='('+bn(n)+')'}catch(e){}}
@@ -607,7 +640,7 @@ recUI();
 
 addEventListener('keydown',e=>{if(e.repeat||e.shiftKey)return;const k=String(e.key).toLowerCase();if(e.code!=='KeyN'&&k!=='n')return;if(!((e.ctrlKey||e.metaKey)&&!e.altKey)&&!(e.altKey&&!e.ctrlKey&&!e.metaKey))return;e.preventDefault();try{sessionStorage.setItem('tab','form')}catch(x){}newForm()},true);
 function newForm(){if(!confirm('নতুন ফাঁকা ফরম খুলবে। বর্তমান ফরমের তথ্য (নাম থাকলে) রেকর্ডে অটো-সেভ করা আছে। চালিয়ে যাবেন?'))return;
-S={info:{no:S.info.no||'',pg:'',name:'',des:'',dep:'',jj:'',ju:''},rows:[{f:'',t:'',ls:'',le:'',hs:'',he:''}],open:{},showNote:S.showNote,logo:S.logo};save();location.reload()}
+S={info:{no:S.info.no||'',pg:'',name:'',des:'',dep:'',jj:'',ju:''},rows:[{f:'',t:'',ls:'',le:'',hs:'',he:''}],open:{},showNote:false,logo:S.logo};save();location.reload()}
 async function loadRecFS(id){const r=await idbGet('records',id);if(!r)return;const d=norm(r.data);d.rid=r.id;try{localStorage.setItem('lf1',JSON.stringify(d));sessionStorage.setItem('tab','form');sessionStorage.setItem('autoFS','1')}catch(e){}location.reload()}
 async function loadRec(id){const r=await idbGet('records',id);if(!r)return;const d=norm(r.data);d.rid=r.id;try{localStorage.setItem('lf1',JSON.stringify(d));sessionStorage.setItem('tab','form')}catch(e){}location.reload()}
 async function dlRec(id){const r=await idbGet('records',id);if(!r)return;
